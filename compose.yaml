@@ -1,0 +1,6 @@
+services:
+  githubdocgen:
+    image: githubdocgen
+    build:
+      context: .
+      dockerfile: ./Dockerfile
