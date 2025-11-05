@@ -1,42 +1,37 @@
 ## Краткое руководство для AI-кодёров (github-doc-gen)
+## .github/copilot-instructions.md — кратко и по делу
 
-Ниже — компактный набор инструкций, которые помогут агенту быстро начать работу с этим репозиторием и вносить безопасные изменения.
+Цель: помочь AI-агенту быстро и безопасно править этот репозиторий. Проект — простая утилита на Python, которая собирает список файлов/папок в корне и перезаписывает `DOCUMENTATION.md`.
 
-- Проект: небольшой Python-инструмент, который генерирует/обновляет `DOCUMENTATION.md` по содержимому корня репозитория.
-- Входы: файлы в корне репозитория; конфиг — `UPDATE_DOC_DATA.py`.
-- Выход: обновлённый `DOCUMENTATION.md`. Скрипт также правит `.github/workflows/run_update_doc_script.yml` (строка с именем ветки).
+Что важно знать (быстро)
+- Основной скрипт: `UPDATE_DOC.py` — вызывает `Files.get_all_valid_folder_files_dict()` и `CreateDocumentation.writedoc()`.
+- Конфиг: `UPDATE_DOC_DATA.py` — изменяйте `content` и `git_info['root_branch']` здесь. Пример:
 
-Ключевые файлы (опорные точки)
-- `UPDATE_DOC.py` — основная логика: собирает список файлов/папок и пишет `DOCUMENTATION.md`. См. функции `Files.get_all_valid_folder_files_dict` и `CreateDocumentation.writedoc`.
-- `UPDATE_DOC_DATA.py` — конфигурация (`content`, `git_info`). Обратите внимание: `git_info['root_branch']` по умолчанию `master`.
-- `.github/workflows/run_update_doc_script.yml` — Github Action, пример в `README.md`. `UPDATE_DOC.py` читает/перезаписывает шестую строку (индекс 5) для ветки — осторожно с индексными правками.
-- `DOCUMENTATION.md` — результат; формат: заголовок + список ссылок на `tree/<branch>/<path>` (используется `manage_space` для кодирования пробелов в `%20`).
-- `compose.yaml`, `compose.debug.yaml`, `Dockerfile` — примеры контейнеризации. Dockerfile в репозитории выдаёт `fortune` (не запускает Python-инструменты).
-- `test/test.py` — заглушка (пустой файл). Тестов нет; выполняется как `python3 test/test.py` при необходимости.
+  ```py
+  git_info = { 'root_branch': 'master' }
+  ```
 
-Быстрые команды (примерные)
-- Запустить локально генерацию документации:
-  - python3 UPDATE_DOC.py
-  - (результат) — `DOCUMENTATION.md` обновится; файл workflow может быть изменён под `git_info['root_branch']`.
-- Docker:
-  - Собрать: `docker build -t githubdocgen .`
-  - Запустить: `docker run --rm githubdocgen`
-  - Через compose: `docker compose -f compose.yaml up --build` (debug: `compose.debug.yaml`).
+- Workflow: `.github/workflows/run_update_doc_script.yml` — `UPDATE_DOC.py` читает и перезаписывает 6-ю строку (index 5) с именем ветки. Не меняйте workflow вручную без проверки.
 
-Проектные особенности и нюансы (важно для агента)
-- Скрипт жёстко читает/меняет `.github/workflows/run_update_doc_script.yml` по конкретному индексу строки — изменять workflow вручную нужно аккуратно, иначе `UPDATE_DOC.py` может переписать содержимое.
-- Конфигурация игнорирования файлов находится в `UPDATE_DOC_DATA.py` (`content['ignore']`). Изменяйте её там, а не правьте `UPDATE_DOC.py`.
-- README содержит опечатки/несоответствия (например, `UPDATE_DOC_DATE.py` в тексте вместо `UPDATE_DOC_DATA.py`). Учитывайте реальные имена файлов в проекте при внесении правок.
-- Dockerfile не запускает скрипты генерации; контейнер и инструкция в compose служат как пример образа, но не заменяют `python3 UPDATE_DOC.py`.
+Ключевые проверки перед правкой
+1) Убедиться, что `.github/workflows/run_update_doc_script.yml` существует — иначе `UPDATE_DOC.py` выбросит FileNotFoundError.
+2) При изменении ветки — правьте `git_info['root_branch']` в `UPDATE_DOC_DATA.py`, а не вручную строку в YAML.
 
-Контракт изменений
-- Вход: изменения в `UPDATE_DOC_DATA.py` (настройки), новые файлы в корне репо.
-- Побочный эффект: `DOCUMENTATION.md` перезаписывается и `.github/workflows/run_update_doc_script.yml` может быть обновлён для ветки.
-- Ошибки: отсутствие `.github/workflows/run_update_doc_script.yml` приведёт к FileNotFoundError в `UPDATE_DOC.py` — проверяйте наличие файла перед изменениями.
+Команды, которые понадобятся
+- Локально запустить генерацию: `python3 UPDATE_DOC.py` (перезапишет `DOCUMENTATION.md`).
+- Проверить изменения: `git status` / `git diff`.
+- (Опционально) Docker: `docker build -t githubdocgen .` и `docker run --rm githubdocgen` — контейнер показывает `fortune`, он демонстрационный.
 
-Безопасные практики для агента
-- Перед коммитом: запускайте `python3 UPDATE_DOC.py` локально и проверяйте diff (`git diff`) — скрипт автоматически форматирует `DOCUMENTATION.md`.
-- Не изменяйте workflow методом по строкам — если нужно обновить ветку, меняйте `git_info['root_branch']` в `UPDATE_DOC_DATA.py` и прогоняйте `UPDATE_DOC.py`.
-- Если добавляете новые автоматические правки, покрывайте их небольшими unit- тестами или явной проверкой существования `.github/workflows`.
+Примеры конкретных мест для правок
+- Добавить/исключить файлы: редактируйте `content['ignore']` в `UPDATE_DOC_DATA.py`.
+- Формат ссылок: `CreateDocumentation.manage_space()` заменяет пробелы на `%20` — используйте готовую функцию при работе с путями.
 
-Если что-то неясно или нужен более подробный шаг (например, рекомендации по созданию теста для генератора), напишите — обновлю инструкцию.
+Нюансы и меры предосторожности
+- Скрипт изменяет workflow по фиксированной строке — безопаснее править `git_info` и запускать скрипт.
+- README содержит опечатку `UPDATE_DOC_DATE.py` — не принимать это за настоящий файл; используйте `UPDATE_DOC_DATA.py`.
+
+Если нужно — могу:
+- запустить `python3 UPDATE_DOC.py` и показать diff (создам ветку/PR при желании);
+- добавить защиту в `UPDATE_DOC.py` (проверка существования workflow и более безопасная замена ветки).
+
+Оставьте фидбек: добавлю примеры/тесты или сокращу ещё сильнее.
