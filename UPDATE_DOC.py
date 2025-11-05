@@ -1,4 +1,5 @@
 import os
+import re
 from UPDATE_DOC_DATA import content, git_info
 
 class CreateDocumentation:
@@ -17,7 +18,7 @@ class CreateDocumentation:
             for files in folder_file:
                 # writing folder name to doc
                 doc.write(f"- [{files}]({content['path']}tree/{git_info['root_branch']}/{self.manage_space(files)})\n")
-    
+
     def manage_space(self, file_name):
         # if there is any space in file name it will replace it by %20 as this is supported by github
         return file_name.strip().replace(" ", "%20")
@@ -45,7 +46,7 @@ class Files:
 # indipendent function
 def check_yml():
     # check if in the yml file, selected branch is the provided branch in UPDATE_DOC_DATA.py or not
-    
+
     # reading data and checking if in the yml file the branch is same as the root branch of UPDATE_DOC_DATE.py
     all_data_in_yml = []
     with open('.github/workflows/run_update_doc_script.yml', 'r') as yml:
@@ -64,14 +65,63 @@ def check_yml():
 def main():
     # check if run_update_doc_script.yml has the currect root branch name or not
     check_yml()
-    # getting file data
-    ff = Files()
-    data = ff.get_all_valid_folder_files_dict()
+        """Ensure the workflow file contains the branch from `git_info['root_branch']`.
 
-    # writing to Documentation.md
-    doc = CreateDocumentation()
-    doc.writedoc(data) # documentation will be written in the repo home
+        Safer approach than editing a fixed line index:
+        - If `.github/workflows/run_update_doc_script.yml` is missing, warn and skip.
+        - Find the `branches:` section and replace the first `- <branch>` entry under it.
+        - Fallback: replace the first `- ` entry in the top of the file.
+        """
+        path = '.github/workflows/run_update_doc_script.yml'
+        if not os.path.isfile(path):
+            print(f"Warning: workflow file '{path}' not found — skipping branch sync.")
+            return
 
-    
-if __name__ == '__main__':
-    main()
+        try:
+            with open(path, 'r') as yml:
+                lines = yml.readlines()
+        except Exception as e:
+            print(f"Error reading '{path}': {e}")
+            return
+
+        # try to locate the 'branches:' section
+        branches_idx = None
+        for i, line in enumerate(lines):
+            if line.strip().startswith('branches:'):
+                branches_idx = i
+                break
+
+        replaced = False
+        desired_branch_line = None
+
+        if branches_idx is not None:
+            # look for the first '- ' item after branches:
+            for j in range(branches_idx + 1, min(branches_idx + 20, len(lines))):
+                if lines[j].lstrip().startswith('- '):
+                    indent = lines[j][:len(lines[j]) - len(lines[j].lstrip())]
+                    desired_branch_line = f"{indent}- {git_info['root_branch']}\n"
+                    if lines[j].strip() != f"- {git_info['root_branch']}":
+                        lines[j] = desired_branch_line
+                        replaced = True
+                    break
+
+        if branches_idx is None:
+            # fallback: replace first '- ' entry in the first 20 lines
+            for i, line in enumerate(lines[:20]):
+                if line.lstrip().startswith('- '):
+                    indent = line[:len(line) - len(line.lstrip())]
+                    desired_branch_line = f"{indent}- {git_info['root_branch']}\n"
+                    if lines[i].strip() != f"- {git_info['root_branch']}":
+                        lines[i] = desired_branch_line
+                        replaced = True
+                    break
+
+        if replaced:
+            try:
+                with open(path, 'w') as yml:
+                    yml.writelines(lines)
+                print(f"Updated branch in '{path}' to '{git_info['root_branch']}'")
+            except Exception as e:
+                print(f"Error writing '{path}': {e}")
+        else:
+            print(f"No branch change needed in '{path}'")
