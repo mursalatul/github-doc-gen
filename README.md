@@ -1,10 +1,10 @@
 ![github-doc-gen~2](https://github.com/mursalatul/github-doc-gen/assets/79168756/68b11f2d-644e-49e1-8d45-1e118b7cf602)
+
 # github-doc-gen
 
 GitHub documentation generator is an automation tool for GitHub repositories that creates and updates documentation whenever you add a file to your repository.
 
 When you add something to your repository, `UPDATE_DOC.py` will be executed by `run_update_doc_script.yml`, and the new content file will be automatically visible in your `DOCUMENTATION.md` file by default.
-
 
 ## Usage
 
@@ -25,6 +25,7 @@ you are done ✅
 3. in  the place of main.yml, type run_update_doc_script.yml
 
 4. in the box place the following yml code.
+
 ```
 name: Update Documentation
 
@@ -62,13 +63,14 @@ jobs:
         git commit -m "auto update documentation & api"
         git push
 ```
+
 5. go to `settings` -> `Action` -> `General` and sroll down. In the workflow permission section, select `Read and write permissions` and click save.
+
 <hr>
 
 Go to the Action section. If everything is ok you can something like this,
 
 ![image](https://github.com/mursalatul/github-doc-gen/assets/79168756/62e8f4d8-46d4-4427-986f-337e2e19715f)
-
 
 $${\color{red}If \space you \space can't \space see \space any \space changes, \space it \space means \space your \space action \space did \space not \space run. \space Make \space sure \space your \space branch \space name \space matches \space the \space one \space indicated \space in \space the \space YAML \space file, \space specifically \space on \space the \space 6th \space line.}$$
 
@@ -81,9 +83,8 @@ Modify the following attributes according to your need.
 - **text** : this is the intro text, it will be showen under the title.
 - **show_file** : if this is true, files in the repository will be showen in the documentation. Default = True
 - **show_folder** : if this is true, folders in the repository will be showen in the documentation. Default = True
-- **ignore** : this is a list of folders/files which wont be added to documentation. Default = ['.github', '.git', 'UPDATE_DOC.py', 'UPDATE_DOC_DATA.py', 'LICENSE', 'virtual_env', '__pycache__', 'DOCUMENTATION.md', 'README.md', 'run_doc_gen_script.yml']
-- **path** : path of your github repository. Default = "https://github.com/mursalatul/github-doc-gen/"
-
+- **ignore** : this is a list of folders/files which wont be added to documentation. Default = ['.github', '.git', 'UPDATE_DOC.py', 'UPDATE_DOC_DATA.py', 'LICENSE', 'virtual_env', '**pycache**', 'DOCUMENTATION.md', 'README.md', 'run_doc_gen_script.yml']
+- **path** : path of your github repository. Default = "<https://github.com/mursalatul/github-doc-gen/>"
 
 ### Topics
 
